@@ -1,0 +1,114 @@
+.lh-loading-inline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-10) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+}
+
+.lh-spinner {
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid var(--color-border);
+  border-top-color: var(--color-accent);
+  border-radius: var(--radius-full);
+  animation: lh-spin 0.75s linear infinite;
+}
+
+@keyframes lh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.lh-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.lh-skeleton-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.lh-skeleton-card__media {
+  height: 152px;
+  width: 100%;
+}
+
+.lh-skeleton-card__body {
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.lh-skeleton-line {
+  height: 12px;
+  border-radius: var(--radius-full);
+  width: 100%;
+}
+
+.lh-skeleton-line--short {
+  width: 34%;
+  height: 18px;
+}
+
+.lh-skeleton-line--title {
+  width: 78%;
+  height: 18px;
+}
+
+.lh-skeleton-line--medium {
+  width: 60%;
+}
+
+.lh-skeleton-card__footer {
+  margin-top: var(--space-2);
+}
+
+.lh-skeleton-btn {
+  height: 40px;
+  width: 100%;
+  border-radius: var(--radius-md);
+}
+
+.lh-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--color-bg-subtle) 25%,
+    #f7f8fc 50%,
+    var(--color-bg-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: lh-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes lh-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 1024px) {
+  .lh-skeleton-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .lh-skeleton-grid {
+    grid-template-columns: 1fr;
+  }
+}

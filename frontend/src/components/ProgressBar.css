@@ -1,0 +1,71 @@
+.lh-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.lh-progress__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.lh-progress__label {
+  color: var(--color-text-muted);
+  font-weight: var(--font-medium);
+}
+
+.lh-progress__value {
+  font-weight: var(--font-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.lh-progress__value--accent {
+  color: var(--color-accent);
+}
+
+.lh-progress__value--success {
+  color: var(--color-success);
+}
+
+.lh-progress__track {
+  width: 100%;
+  background-color: var(--color-bg-subtle);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.lh-progress--sm .lh-progress__track {
+  height: 6px;
+}
+
+.lh-progress--md .lh-progress__track {
+  height: 8px;
+}
+
+.lh-progress__fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.lh-progress__fill--accent {
+  background: linear-gradient(
+    90deg,
+    var(--color-violet-600) 0%,
+    var(--color-violet-500) 100%
+  );
+}
+
+.lh-progress__fill--success {
+  background: linear-gradient(90deg, #176b37 0%, #249650 100%);
+}
+
+.lh-progress__sublabel {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
