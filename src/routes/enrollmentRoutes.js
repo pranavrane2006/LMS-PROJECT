@@ -11,6 +11,7 @@ const {
   enrollStudent,
   getMyCourses,
   checkEnrollmentStatus,
+  getEnrolledCourse,
 } = require("../controllers/enrollmentController");
 
 // 1. Enroll student in a course
@@ -21,5 +22,7 @@ router.get("/my-courses", protect, getMyCourses);
 
 // 3. Check enrollment status of a course
 router.get("/check/:courseId", protect, checkEnrollmentStatus);
+// 4. Access course only if student is enrolled
+router.get("/:courseId/access", protect, getEnrolledCourse);
 
 module.exports = router;
