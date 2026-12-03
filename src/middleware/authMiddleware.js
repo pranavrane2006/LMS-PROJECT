@@ -18,7 +18,12 @@ const protect = (req, res, next) => {
         message: "Not authorized. Please login first."
       });
     }
-
+    if (!process.env.JWT_SECRET) {
+  return res.status(500).json({
+    success: false,
+    message: "Server authentication configuration error",
+  });
+}
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
     req.user = {

@@ -25,15 +25,18 @@ const enrollStudent = async (req, res, next) => {
     }
 
     const course = await Course.findById(courseId);
-    console.log("Connected Database:", mongoose.connection.name);
-console.log("Course Collection:", Course.collection.name);
-
     if (!course) {
       return res.status(404).json({
         success: false,
         message: "Course not found",
       });
     }
+    if (course.status !== "published") {
+  return res.status(400).json({
+    success: false,
+    message: "This course is not available for enrollment",
+  });
+}
 
     const existingEnrollment = await Enrollment.findOne({
       student: studentId,
