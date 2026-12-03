@@ -95,8 +95,9 @@ const getMyCourses = async (req, res, next) => {
       enrollments,
     });
   } catch (error) {
-    next(error);
-  }
+  console.error("GET MY COURSES ERROR:", error);
+  next(error);
+}
 };
 
 
@@ -127,7 +128,7 @@ const checkEnrollmentStatus = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      enrolled: !!enrollment,
+      enrolled: enrollment?.status === "active",
       status: enrollment ? enrollment.status : null,
       enrollment,
     });

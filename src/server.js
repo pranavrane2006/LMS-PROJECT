@@ -15,11 +15,6 @@ const errorMiddleware = require("./middleware/errorMiddleware");
 app.use(cors());
 app.use(express.json());
 
-// API Routes
-app.use("/api/enrollments", enrollmentRoutes);
-app.use("/api/auth", authRoutes);
-app.use(errorMiddleware);
-
 // Home Route
 app.get("/", (req, res) => {
   res.status(200).json({
@@ -27,6 +22,13 @@ app.get("/", (req, res) => {
     message: "LMS Enrollment Server is running!",
   });
 });
+
+// API Routes
+app.use("/api/enrollments", enrollmentRoutes);
+app.use("/api/auth", authRoutes);
+
+// Error Middleware (Always after routes)
+app.use(errorMiddleware);
 
 // Server Configuration
 const PORT = process.env.PORT || 5000;
@@ -45,7 +47,6 @@ const startServer = async () => {
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });
-
   } catch (error) {
     console.error("Server Startup Failed:", error.message);
     process.exit(1);
