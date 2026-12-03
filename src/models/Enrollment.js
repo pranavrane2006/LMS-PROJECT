@@ -6,35 +6,42 @@ const enrollmentSchema = new mongoose.Schema(
     student: {
       type: mongoose.Schema.Types.ObjectId,
       required: true,
-      ref: "User"
+      ref: "User",
     },
 
     course: {
       type: mongoose.Schema.Types.ObjectId,
       required: true,
-      ref: "Course"
+      ref: "Course",
     },
 
     enrolledAt: {
       type: Date,
-      default: Date.now
+      default: Date.now,
     },
 
     status: {
       type: String,
       enum: ["active", "completed", "cancelled"],
-      default: "active"
+      default: "active",
     },
 
     progress: {
       type: Number,
       default: 0,
       min: 0,
-      max: 100
-    }
+      max: 100,
+    },
+
+    completedLessons: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Lesson",
+      },
+    ],
   },
   {
-    timestamps: true
+    timestamps: true,
   }
 );
 
