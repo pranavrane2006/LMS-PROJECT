@@ -1,11 +1,10 @@
 
 const mongoose = require("mongoose");
-
 const Enrollment = require("../models/Enrollment");
 const Course = require("../models/Course");
 const Lesson = require("../models/Lesson");
+const LessonProgress = require("../models/LessonProgress");
 
-// 1. Enroll student in a course
 const enrollStudent = async (req, res, next) => {
   try {
     const studentId = req.user?._id || req.user?.id;
@@ -14,58 +13,67 @@ const enrollStudent = async (req, res, next) => {
     if (!studentId) {
       return res.status(401).json({
         success: false,
-        message: "Please login first",
+        message: "Please login first"
       });
     }
 
-    if (!mongoose.Types.ObjectId.isValid(courseId)) {
+    if (
+      !mongoose.Types.ObjectId.isValid(courseId) ||
+      !mongoose.Types.ObjectId.isValid(studentId)
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid course ID",
+        message: "Invalid student ID or course ID"
       });
     }
 
     const course = await Course.findById(courseId);
+
     if (!course) {
       return res.status(404).json({
         success: false,
-        message: "Course not found",
+        message: "Course not found"
       });
     }
+
     if (!course.isPublished) {
-  return res.status(400).json({
-    success: false,
-    message: "This course is not available for enrollment",
-  });
-}
+      return res.status(400).json({
+        success: false,
+        message: "This course is not available for enrollment"
+      });
+    }
 
     const existingEnrollment = await Enrollment.findOne({
       student: studentId,
-      course: courseId,
+      course: courseId
     });
 
     if (existingEnrollment) {
       return res.status(409).json({
         success: false,
         message: "You are already enrolled in this course",
+        enrollment: existingEnrollment
       });
     }
 
-    const enrollment = await Enrollment.create({
+    const savedEnrollment = await Enrollment.create({
       student: studentId,
       course: courseId,
+      status: "active",
+      progress: 0,
+      completedLessons: []
     });
 
     return res.status(201).json({
       success: true,
       message: "Successfully enrolled in course",
-      enrollment,
+      enrollment: savedEnrollment
     });
   } catch (error) {
     if (error.code === 11000) {
       return res.status(409).json({
         success: false,
-        message: "You are already enrolled in this course",
+        message: "You are already enrolled in this course"
       });
     }
 
@@ -73,22 +81,14 @@ const enrollStudent = async (req, res, next) => {
   }
 };
 
-
-// 2. Fetch all enrolled courses of logged-in student
+// Get all enrolled courses.
 const getMyCourses = async (req, res, next) => {
   try {
     const studentId = req.user?._id || req.user?.id;
 
-    if (!studentId) {
-      return res.status(401).json({
-        success: false,
-        message: "Please login first",
-      });
-    }
-
     const enrollments = await Enrollment.find({
       student: studentId,
-      status: "active",
+      status: { $in: ["active", "completed"] }
     })
       .populate("course")
       .sort({ enrolledAt: -1 });
@@ -96,52 +96,47 @@ const getMyCourses = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       count: enrollments.length,
-      enrollments,
-    });
-  } catch (error) {
-  console.error("GET MY COURSES ERROR:", error);
-  next(error);
-}
-};
-
-
-// 3. Check enrollment status
-const checkEnrollmentStatus = async (req, res, next) => {
-  try {
-    const studentId = req.user?._id || req.user?.id;
-    const { courseId } = req.params;
-
-    if (!studentId) {
-      return res.status(401).json({
-        success: false,
-        message: "Please login first",
-      });
-    }
-
-    if (!mongoose.Types.ObjectId.isValid(courseId)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid course ID",
-      });
-    }
-
-    const enrollment = await Enrollment.findOne({
-      student: studentId,
-      course: courseId,
-    }).select("status enrolledAt");
-
-    return res.status(200).json({
-      success: true,
-      enrolled: enrollment?.status === "active",
-      status: enrollment ? enrollment.status : null,
-      enrollment,
+      enrollments
     });
   } catch (error) {
     next(error);
   }
 };
 
-// 4. Access course only if student is actively enrolled
+// Check enrollment status.
+const checkEnrollmentStatus = async (req, res, next) => {
+  try {
+    const studentId = req.user?._id || req.user?.id;
+    const { courseId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(courseId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid course ID"
+      });
+    }
+
+    const enrollment = await Enrollment.findOne({
+      student: studentId,
+      course: courseId
+    }).select("status enrolledAt");
+
+    const isEnrolled =
+      enrollment &&
+      ["active", "completed"].includes(enrollment.status);
+
+    return res.status(200).json({
+      success: true,
+      enrolled: Boolean(isEnrolled),
+      status: enrollment ? enrollment.status : null,
+      enrollment
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Access enrolled course.
 const getEnrolledCourse = async (req, res, next) => {
   try {
     const studentId = req.user?._id || req.user?.id;
@@ -150,20 +145,20 @@ const getEnrolledCourse = async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(courseId)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid course ID",
+        message: "Invalid course ID"
       });
     }
 
     const enrollment = await Enrollment.findOne({
       student: studentId,
       course: courseId,
-      status: "active",
+      status: { $in: ["active", "completed"] }
     });
 
     if (!enrollment) {
       return res.status(403).json({
         success: false,
-        message: "You are not enrolled in this course",
+        message: "You are not enrolled in this course"
       });
     }
 
@@ -172,168 +167,180 @@ const getEnrolledCourse = async (req, res, next) => {
     if (!course) {
       return res.status(404).json({
         success: false,
-        message: "Course not found",
+        message: "Course not found"
       });
     }
 
     return res.status(200).json({
       success: true,
       message: "Course access granted",
-      course,
+      course
     });
   } catch (error) {
     next(error);
   }
 };
 
-
-// 5. Mark a lesson as completed and update course progress
+// Mark lesson completed and synchronize both progress records.
 const completeLesson = async (req, res, next) => {
   try {
     const studentId = req.user?._id || req.user?.id;
     const { courseId, lessonId } = req.params;
 
-    if (!mongoose.Types.ObjectId.isValid(courseId) ||
-        !mongoose.Types.ObjectId.isValid(lessonId)) {
+    if (
+      !mongoose.Types.ObjectId.isValid(courseId) ||
+      !mongoose.Types.ObjectId.isValid(lessonId)
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Invalid course ID or lesson ID",
+        message: "Invalid course ID or lesson ID"
       });
     }
 
     const enrollment = await Enrollment.findOne({
       student: studentId,
       course: courseId,
-      status: "active",
+      status: { $in: ["active", "completed"] }
     });
 
     if (!enrollment) {
       return res.status(403).json({
         success: false,
-        message: "You are not actively enrolled in this course",
+        message: "You are not enrolled in this course"
       });
     }
 
-   
-const lesson = await Lesson.findOne({
-  _id: lessonId,
-  course: courseId,
-});
+    const lesson = await Lesson.findOne({
+      _id: lessonId,
+      course: courseId
+    });
 
-if (!lesson) {
-  return res.status(404).json({
-    success: false,
-    message: "Lesson not found in this course",
-  });
-}
-
-    const totalLessons = await Lesson.countDocuments({
-  course: courseId,
-});
-
-    if (totalLessons === 0) {
-      return res.status(400).json({
+    if (!lesson) {
+      return res.status(404).json({
         success: false,
-        message: "No published lessons found in this course",
+        message: "Lesson not found in this course"
       });
     }
 
-    const alreadyCompleted = enrollment.completedLessons.some(
-      (id) => id.toString() === lessonId
+    await LessonProgress.findOneAndUpdate(
+      { studentId, courseId, lessonId },
+      { $setOnInsert: { completedAt: new Date() } },
+      { upsert: true, new: true, runValidators: true }
     );
 
-    if (!alreadyCompleted) {
-      enrollment.completedLessons.push(lessonId);
-    }
+    const lessons = await Lesson.find({
+      course: courseId
+    }).select("_id");
 
-    const completedCount = enrollment.completedLessons.length;
+    const progressRecords = await LessonProgress.find({
+      studentId,
+      courseId,
+      lessonId: { $in: lessons.map((item) => item._id) }
+    }).distinct("lessonId");
 
-    enrollment.progress = Math.round(
-      (completedCount / totalLessons) * 100
+    const validLessonIds = new Set(
+      lessons.map((item) => item._id.toString())
     );
 
-    if (completedCount === totalLessons) {
-      enrollment.status = "completed";
-    }
+    const completedIds = new Set([
+      ...enrollment.completedLessons.map((id) => id.toString()),
+      ...progressRecords.map((id) => id.toString())
+    ]);
+
+    const filteredCompletedIds = new Set(
+      [...completedIds].filter((id) => validLessonIds.has(id))
+    );
+
+    enrollment.completedLessons = [...filteredCompletedIds];
+
+    enrollment.progress = lessons.length
+      ? Math.round((filteredCompletedIds.size / lessons.length) * 100)
+      : 0;
+
+    enrollment.status =
+      lessons.length > 0 && enrollment.progress === 100
+        ? "completed"
+        : "active";
 
     await enrollment.save();
 
     return res.status(200).json({
       success: true,
-      message: alreadyCompleted
-        ? "Lesson was already completed"
-        : "Lesson completed successfully",
+      message: "Lesson completed successfully",
       progress: enrollment.progress,
-      completedLessons: completedCount,
-      totalLessons,
-      status: enrollment.status,
+      completedLessons: filteredCompletedIds.size,
+      totalLessons: lessons.length,
+      status: enrollment.status
     });
   } catch (error) {
     next(error);
   }
 };
 
-// 6. Get course progress of logged-in student
+// Get course progress.
 const getCourseProgress = async (req, res, next) => {
   try {
     const studentId = req.user?._id || req.user?.id;
     const { courseId } = req.params;
 
-    if (!studentId) {
-      return res.status(401).json({
-        success: false,
-        message: "Please login first",
-      });
-    }
-
     if (!mongoose.Types.ObjectId.isValid(courseId)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid course ID",
+        message: "Invalid course ID"
       });
     }
 
     const enrollment = await Enrollment.findOne({
       student: studentId,
       course: courseId,
-      status: { $in: ["active", "completed"] },
+      status: { $in: ["active", "completed"] }
     });
 
     if (!enrollment) {
       return res.status(403).json({
         success: false,
-        message: "You are not enrolled in this course",
+        message: "You are not enrolled in this course"
       });
     }
 
     const lessons = await Lesson.find({
-  course: courseId,
-})
+      course: courseId
+    })
       .select("_id title order duration")
       .sort({ order: 1 });
 
-    const completedIds = new Set(
-      enrollment.completedLessons.map((id) => id.toString())
+    const progressRecords = await LessonProgress.find({
+      studentId,
+      courseId,
+      lessonId: { $in: lessons.map((item) => item._id) }
+    }).distinct("lessonId");
+
+    const validLessonIds = new Set(
+      lessons.map((item) => item._id.toString())
     );
 
-    const completedCount = lessons.filter((lesson) =>
-      completedIds.has(lesson._id.toString())
-    ).length;
+    const completedIds = new Set([
+      ...enrollment.completedLessons.map((id) => id.toString()),
+      ...progressRecords.map((id) => id.toString())
+    ]);
+
+    const filteredCompletedIds = new Set(
+      [...completedIds].filter((id) => validLessonIds.has(id))
+    );
 
     const totalLessons = lessons.length;
-    const remainingLessons = totalLessons - completedCount;
+    const completedCount = filteredCompletedIds.size;
 
-    const progress =
-      totalLessons === 0
-        ? 0
-        : Math.round((completedCount / totalLessons) * 100);
+    const progress = totalLessons
+      ? Math.round((completedCount / totalLessons) * 100)
+      : 0;
 
     return res.status(200).json({
       success: true,
       courseId,
       progress,
       completedLessons: completedCount,
-      remainingLessons,
+      remainingLessons: totalLessons - completedCount,
       totalLessons,
       status:
         totalLessons > 0 && completedCount === totalLessons
@@ -344,8 +351,10 @@ const getCourseProgress = async (req, res, next) => {
         title: lesson.title,
         order: lesson.order,
         duration: lesson.duration,
-        completed: completedIds.has(lesson._id.toString()),
-      })),
+        completed: filteredCompletedIds.has(
+          lesson._id.toString()
+        )
+      }))
     });
   } catch (error) {
     next(error);
@@ -358,5 +367,5 @@ module.exports = {
   checkEnrollmentStatus,
   getEnrolledCourse,
   completeLesson,
-  getCourseProgress,
+  getCourseProgress
 };

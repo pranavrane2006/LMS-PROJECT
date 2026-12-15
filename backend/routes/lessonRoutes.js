@@ -1,5 +1,10 @@
+
 const express = require("express");
 const router = express.Router();
+
+const authMiddleware = require("../middleware/authMiddleware");
+const optionalAuthMiddleware = require("../middleware/optionalAuthMiddleware");
+const allowRoles = require("../middleware/roleMiddleware");
 
 const {
     createLesson,
@@ -9,19 +14,13 @@ const {
     deleteLesson
 } = require("../controllers/lessonController");
 
-// Create lesson
-router.post("/", createLesson);
+// Reading routes — public access with optional authentication
+router.get("/course/:courseId", optionalAuthMiddleware, getLessonsByCourse);
+router.get("/:id", optionalAuthMiddleware, getLessonById);
 
-// Get all lessons of a course
-router.get("/course/:courseId", getLessonsByCourse);
-
-// Get a single lesson
-router.get("/:id", getLessonById);
-
-// Update lesson
-router.put("/:id", updateLesson);
-
-// Delete lesson
-router.delete("/:id", deleteLesson);
+// Instructor-only routes
+router.post("/", authMiddleware, allowRoles("instructor"), createLesson);
+router.put("/:id", authMiddleware, allowRoles("instructor"), updateLesson);
+router.delete("/:id", authMiddleware, allowRoles("instructor"), deleteLesson);
 
 module.exports = router;
