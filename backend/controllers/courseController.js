@@ -1,15 +1,24 @@
+
 const Course = require("../models/Course");
 
-// 1. Create a new course
+// Create a course
 const createCourse = async (req, res) => {
     try {
         const { title, description, price, thumbnail } = req.body;
 
+        if (!title || !description) {
+            return res.status(400).json({
+                success: false,
+                message: "Title and description are required."
+            });
+        }
+
         const course = await Course.create({
-            title,
+            title: title.trim(),
             description,
-            price,
-            thumbnail
+            price: price ?? 0,
+            thumbnail,
+            instructor: req.user._id
         });
 
         res.status(201).json({
@@ -17,35 +26,32 @@ const createCourse = async (req, res) => {
             message: "Course created successfully",
             course
         });
-
     } catch (error) {
-        res.status(500).json({
+        res.status(400).json({
             success: false,
             message: error.message
         });
     }
 };
 
-// 2. Get all courses
+// Get all courses
 const getAllCourses = async (req, res) => {
     try {
-        const courses = await Course.find();
-
+const courses = await Course.find({ isPublished: true });
         res.status(200).json({
             success: true,
             count: courses.length,
             courses
         });
-
     } catch (error) {
         res.status(500).json({
             success: false,
-            message: error.message
+            message: "Unable to retrieve courses."
         });
     }
 };
 
-// 3. Get a single course
+// Get a single course
 const getCourseById = async (req, res) => {
     try {
         const course = await Course.findById(req.params.id);
@@ -57,32 +63,64 @@ const getCourseById = async (req, res) => {
             });
         }
 
-        res.status(200).json({
+        // Published courses are publicly accessible.
+        // Unpublished courses are visible only to their owning instructor.
+        if (!course.isPublished) {
+            const isOwner =
+                req.user &&
+                req.user.role === "instructor" &&
+                course.instructor &&
+                course.instructor.toString() === req.user._id.toString();
+
+            if (!isOwner) {
+                return res.status(404).json({
+                    success: false,
+                    message: "Course not found"
+                });
+            }
+        }
+
+        return res.status(200).json({
             success: true,
             course
         });
-
     } catch (error) {
-        res.status(500).json({
+        return res.status(400).json({
             success: false,
-            message: error.message
+            message: "Invalid course ID."
         });
     }
 };
 
-// 4. Update a course
+// Update an owned course
 const updateCourse = async (req, res) => {
     try {
-        const course = await Course.findByIdAndUpdate(
-            req.params.id,
-            req.body,
+        const { title, description, price, thumbnail, isPublished } = req.body;
+
+        const updates = {};
+        if (title !== undefined) updates.title = title.trim();
+        if (description !== undefined) updates.description = description;
+        if (price !== undefined) updates.price = price;
+        if (thumbnail !== undefined) updates.thumbnail = thumbnail;
+        if (isPublished !== undefined) updates.isPublished = isPublished;
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: "No valid course fields provided."
+            });
+        }
+
+        const course = await Course.findOneAndUpdate(
+            { _id: req.params.id, instructor: req.user._id },
+            { $set: updates },
             { new: true, runValidators: true }
         );
 
         if (!course) {
             return res.status(404).json({
                 success: false,
-                message: "Course not found"
+                message: "Course not found or you do not own it."
             });
         }
 
@@ -91,24 +129,26 @@ const updateCourse = async (req, res) => {
             message: "Course updated successfully",
             course
         });
-
     } catch (error) {
-        res.status(500).json({
+        res.status(400).json({
             success: false,
             message: error.message
         });
     }
 };
 
-// 5. Delete a course
+// Delete an owned course
 const deleteCourse = async (req, res) => {
     try {
-        const course = await Course.findByIdAndDelete(req.params.id);
+        const course = await Course.findOneAndDelete({
+            _id: req.params.id,
+            instructor: req.user._id
+        });
 
         if (!course) {
             return res.status(404).json({
                 success: false,
-                message: "Course not found"
+                message: "Course not found or you do not own it."
             });
         }
 
@@ -116,11 +156,10 @@ const deleteCourse = async (req, res) => {
             success: true,
             message: "Course deleted successfully"
         });
-
     } catch (error) {
-        res.status(500).json({
+        res.status(400).json({
             success: false,
-            message: error.message
+            message: "Invalid course ID."
         });
     }
 };
