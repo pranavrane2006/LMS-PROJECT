@@ -1,0 +1,132 @@
+/* ==========================================================================
+   LearnHub Design System — Design Tokens
+   Shared visual variables anchored on the team's brand palette (#25245b / #6257d9)
+   ========================================================================== */
+
+:root {
+  /* Brand Palette */
+  --color-navy-950: #18173f;
+  --color-navy-900: #25245b;
+  --color-navy-800: #333178;
+  --color-navy-700: #434092;
+
+  --color-violet-700: #4940b5;
+  --color-violet-600: #6257d9;
+  --color-violet-500: #776de3;
+  --color-violet-200: #dcd8ff;
+  --color-violet-100: #bdb5ff;
+  --color-violet-50: #f0efff;
+
+  /* Semantic Brand Aliases */
+  --color-primary: var(--color-navy-900);
+  --color-primary-hover: var(--color-navy-800);
+  --color-accent: var(--color-violet-600);
+  --color-accent-hover: var(--color-violet-700);
+  --color-accent-soft: var(--color-violet-50);
+  --color-accent-tint: var(--color-violet-200);
+
+  /* Background & White Surfaces */
+  --color-bg: #f4f6fb;
+  --color-bg-subtle: #eef1f8;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-surface-muted: #f8f9fd;
+
+  /* Text Colors */
+  --color-text-primary: #1f2240;
+  --color-text-secondary: #4b506d;
+  --color-text-muted: #666c89;
+  --color-text-subtle: #8b91ad;
+  --color-text-inverse: #ffffff;
+
+  /* Borders & Dividers */
+  --color-border: #e2e6f0;
+  --color-border-subtle: #edf0f7;
+  --color-border-strong: #cbd2e3;
+  --color-border-focus: var(--color-violet-600);
+
+  /* Semantic Feedback Colors */
+  --color-success: #176b37;
+  --color-success-bg: #e4f8eb;
+  --color-success-border: #a5dfb7;
+
+  --color-warning: #946200;
+  --color-warning-bg: #fff7e0;
+  --color-warning-border: #f3d78a;
+
+  --color-danger: #d9534f;
+  --color-danger-hover: #b52b27;
+  --color-danger-bg: #fdecec;
+  --color-danger-border: #f5c2c0;
+
+  --color-info: #1c4e9c;
+  --color-info-bg: #e9f2ff;
+  --color-info-border: #bdd6fe;
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  --text-xs: 0.75rem;      /* 12px */
+  --text-sm: 0.875rem;     /* 14px */
+  --text-base: 1rem;       /* 16px */
+  --text-lg: 1.125rem;     /* 18px */
+  --text-xl: 1.25rem;      /* 20px */
+  --text-2xl: 1.5rem;      /* 24px */
+  --text-3xl: 1.875rem;    /* 30px */
+  --text-4xl: 2.25rem;     /* 36px */
+
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.65;
+
+  --font-regular: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+
+  /* Spacing Scale (4px base) */
+  --space-1: 0.25rem;      /* 4px */
+  --space-2: 0.5rem;       /* 8px */
+  --space-3: 0.75rem;      /* 12px */
+  --space-4: 1rem;         /* 16px */
+  --space-5: 1.25rem;      /* 20px */
+  --space-6: 1.5rem;       /* 24px */
+  --space-8: 2rem;         /* 32px */
+  --space-10: 2.5rem;      /* 40px */
+  --space-12: 3rem;        /* 48px */
+  --space-16: 4rem;        /* 64px */
+
+  /* Layout & Containers */
+  --container-max: 1240px;
+  --container-narrow: 920px;
+  --navbar-height: 70px;
+
+  /* Border Radii */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* Elevation & Shadows */
+  --shadow-xs: 0 1px 2px rgba(37, 36, 91, 0.05);
+  --shadow-sm: 0 2px 6px rgba(37, 36, 91, 0.06);
+  --shadow-md: 0 6px 18px rgba(37, 36, 91, 0.08);
+  --shadow-lg: 0 12px 30px rgba(37, 36, 91, 0.12);
+  --shadow-focus: 0 0 0 3px rgba(98, 87, 217, 0.22);
+
+  /* Transitions */
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Z-Index Layers */
+  --z-base: 1;
+  --z-sticky: 100;
+  --z-dropdown: 200;
+  --z-modal: 300;
+  --z-toast: 400;
+}

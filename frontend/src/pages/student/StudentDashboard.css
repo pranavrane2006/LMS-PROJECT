@@ -1,0 +1,263 @@
+/* ==========================================================================
+   LearnHub Student Dashboard & Shared Page Section Styles
+   ========================================================================== */
+
+.lh-dashboard-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+/* Welcome Hero */
+.lh-hero {
+  background: linear-gradient(
+    135deg,
+    var(--color-navy-950) 0%,
+    var(--color-navy-900) 55%,
+    #3a368a 100%
+  );
+  border-radius: var(--radius-xl);
+  padding: var(--space-8);
+  color: var(--color-text-inverse);
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 0.9fr);
+  gap: var(--space-8);
+  align-items: center;
+  box-shadow: var(--shadow-lg);
+  position: relative;
+  overflow: hidden;
+}
+
+.lh-hero::after {
+  content: "";
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  border-radius: var(--radius-full);
+  background: radial-gradient(
+    circle,
+    rgba(98, 87, 217, 0.45) 0%,
+    rgba(98, 87, 217, 0) 70%
+  );
+  top: -110px;
+  right: -60px;
+  pointer-events: none;
+}
+
+.lh-hero__content {
+  position: relative;
+  z-index: 1;
+}
+
+.lh-hero__eyebrow {
+  display: inline-block;
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-violet-100);
+  background-color: rgba(255, 255, 255, 0.1);
+  padding: 0.32rem 0.75rem;
+  border-radius: var(--radius-full);
+  margin-bottom: var(--space-4);
+}
+
+.lh-hero__title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-4xl);
+  font-weight: var(--font-bold);
+  color: var(--color-text-inverse);
+  letter-spacing: -0.02em;
+}
+
+.lh-hero__subtitle {
+  margin: 0 0 var(--space-6);
+  max-width: 56ch;
+  font-size: var(--text-base);
+  line-height: var(--leading-relaxed);
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.lh-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.lh-btn--hero-secondary {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: var(--color-text-inverse);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.lh-btn--hero-secondary:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.lh-hero__panel {
+  position: relative;
+  z-index: 1;
+}
+
+.lh-resume-box {
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.lh-resume-box__label {
+  font-size: var(--text-xs);
+  font-weight: var(--font-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-accent);
+}
+
+.lh-resume-box__label--success {
+  color: var(--color-success);
+}
+
+.lh-resume-box__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--font-bold);
+  color: var(--color-primary);
+}
+
+.lh-resume-box__meta {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+/* KPI Statistics Grid */
+.lh-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.lh-stat-tile {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  box-shadow: var(--shadow-xs);
+}
+
+.lh-stat-tile__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lh-stat-tile__icon--violet {
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.lh-stat-tile__icon--navy {
+  background-color: #ececf8;
+  color: var(--color-navy-900);
+}
+
+.lh-stat-tile__icon--info {
+  background-color: var(--color-info-bg);
+  color: var(--color-info);
+}
+
+.lh-stat-tile__icon--success {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+.lh-stat-tile__value {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--font-bold);
+  color: var(--color-primary);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.lh-stat-tile__label {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+  color: var(--color-text-muted);
+}
+
+/* Section Headers & Course Grid */
+.lh-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.lh-section__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.lh-section__title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--font-bold);
+  color: var(--color-primary);
+}
+
+.lh-section__subtitle {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.lh-section__link {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  color: var(--color-accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.lh-section__link:hover {
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+}
+
+@media (max-width: 1024px) {
+  .lh-hero {
+    grid-template-columns: 1fr;
+    padding: var(--space-6);
+    gap: var(--space-6);
+  }
+
+  .lh-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .lh-hero__title {
+    font-size: var(--text-3xl);
+  }
+
+  .lh-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}

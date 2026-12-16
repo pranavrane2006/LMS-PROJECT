@@ -34,10 +34,11 @@ const createCourse = async (req, res) => {
     }
 };
 
-// Get all courses
+// Get all published courses
 const getAllCourses = async (req, res) => {
     try {
-const courses = await Course.find({ isPublished: true });
+        const courses = await Course.find({ isPublished: true });
+
         res.status(200).json({
             success: true,
             count: courses.length,
@@ -47,6 +48,26 @@ const courses = await Course.find({ isPublished: true });
         res.status(500).json({
             success: false,
             message: "Unable to retrieve courses."
+        });
+    }
+};
+
+// Get courses owned by the logged-in instructor
+const getInstructorCourses = async (req, res) => {
+    try {
+        const courses = await Course.find({
+            instructor: req.user._id
+        }).sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            count: courses.length,
+            courses
+        });
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Unable to retrieve instructor courses."
         });
     }
 };
@@ -167,6 +188,7 @@ const deleteCourse = async (req, res) => {
 module.exports = {
     createCourse,
     getAllCourses,
+    getInstructorCourses,
     getCourseById,
     updateCourse,
     deleteCourse
