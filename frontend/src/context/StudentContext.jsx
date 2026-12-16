@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import mockCourses from "../data/courses";
+import { getCurrentUser } from "../services/authService";
 import {
   getLessonsByCourse,
   getPublishedCourses,
@@ -248,9 +249,27 @@ export function StudentProvider({ children }) {
     )
   );
 
-  const [studentProfile, setStudentProfile] = useState(() =>
-    readStorage(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE, sanitizeProfile)
-  );
+  const [studentProfile, setStudentProfile] = useState(() => {
+    const storedProfile = readStorage(
+      STORAGE_KEYS.PROFILE,
+      DEFAULT_PROFILE,
+      sanitizeProfile
+    );
+    const currentUser = getCurrentUser();
+
+    // Prefer the authenticated backend user over old demo/local profile data.
+    return sanitizeProfile({
+      ...storedProfile,
+      name:
+        currentUser?.name ||
+        currentUser?.fullName ||
+        storedProfile.name,
+      email: currentUser?.email || storedProfile.email,
+      studentId: currentUser?.studentId || storedProfile.studentId,
+      department: currentUser?.department || storedProfile.department,
+      year: currentUser?.year || currentUser?.academicYear || storedProfile.year,
+    });
+  });
 
   const [lastVisited, setLastVisited] = useState(() =>
     readStorage(
