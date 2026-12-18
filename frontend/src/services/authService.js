@@ -18,11 +18,16 @@ export function getCurrentUser() {
   }
 }
 
-export async function login(email, password) {
+
+export async function login(email, password, instructorCode) {
   const response = await fetch(`${API_BASE_URL}/auth/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({
+      email,
+      password,
+      ...(instructorCode ? { instructorCode } : {}),
+    }),
   });
 
   const data = await response.json();
@@ -36,6 +41,7 @@ export async function login(email, password) {
 
   return data.user;
 }
+
 
 export async function register(fields) {
   const response = await fetch(`${API_BASE_URL}/auth/register`, {

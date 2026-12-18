@@ -17,6 +17,12 @@ function Login() {
     event.preventDefault();
     setError("");
     setSuccess("");
+
+    if (role === "instructor" && instructorCode.trim().length < 6) {
+      setError("Instructor code must be at least 6 characters.");
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -28,10 +34,16 @@ function Login() {
           email: email.trim(),
           password,
           role,
-          ...(role === "instructor" ? { instructorCode } : {}),
+          ...(role === "instructor"
+            ? { instructorCode: instructorCode.trim() }
+            : {}),
         });
       } else {
-        user = await login(email.trim(), password);
+        user = await login(
+          email.trim(),
+          password,
+          role === "instructor" ? instructorCode.trim() : undefined
+        );
       }
 
       if (user.role === "instructor") {
@@ -52,6 +64,7 @@ function Login() {
     setIsRegistering((current) => !current);
     setError("");
     setSuccess("");
+    setInstructorCode("");
   }
 
   return (
@@ -82,35 +95,44 @@ function Login() {
               maxLength={80}
               style={styles.input}
             />
+          </>
+        )}
 
-            <label style={styles.label} htmlFor="role">Account Type</label>
-            <select
-              id="role"
-              value={role}
-              onChange={(event) => setRole(event.target.value)}
+        <label style={styles.label} htmlFor="role">Account Type</label>
+        <select
+          id="role"
+          value={role}
+          onChange={(event) => {
+            setRole(event.target.value);
+            setInstructorCode("");
+          }}
+          style={styles.input}
+        >
+          <option value="student">Student</option>
+          <option value="instructor">Instructor</option>
+        </select>
+
+        {role === "instructor" && (
+          <>
+            <label style={styles.label} htmlFor="instructorCode">
+              Instructor Code
+            </label>
+            <input
+              id="instructorCode"
+              type="password"
+              value={instructorCode}
+              onChange={(event) => setInstructorCode(event.target.value)}
+              placeholder={
+                isRegistering
+                  ? "Create your instructor code"
+                  : "Enter your instructor code"
+              }
+              minLength={6}
+              maxLength={64}
+              required
+              autoComplete="off"
               style={styles.input}
-            >
-              <option value="student">Student</option>
-              <option value="instructor">Instructor</option>
-            </select>
-
-            {role === "instructor" && (
-              <>
-                <label style={styles.label} htmlFor="instructorCode">
-                  Instructor Registration Code
-                </label>
-                <input
-                  id="instructorCode"
-                  type="password"
-                  value={instructorCode}
-                  onChange={(event) => setInstructorCode(event.target.value)}
-                  placeholder="Enter instructor code"
-                  required
-                  autoComplete="off"
-                  style={styles.input}
-                />
-              </>
-            )}
+            />
           </>
         )}
 
