@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Badge from "../../components/common/Badge";
 import EmptyState from "../../components/common/EmptyState";
 import LoadingState from "../../components/common/LoadingState";
@@ -7,7 +7,10 @@ import ProgressBar from "../../components/ProgressBar";
 import { useStudent } from "../../context/StudentContext";
 import { getCourseById, getLessonById } from "../../services/courseService";
 import { enrollInCourse } from "../../services/enrollmentService";
-import { completeLesson, getCourseProgress as fetchCourseProgress } from "../../services/progressService";
+import {
+  trackLessonProgress,
+  getCourseProgress as fetchCourseProgress,
+} from "../../services/progressService";
 import { downloadCertificate } from "../../services/certificateService";
 import {
   formatDurationMinutes,
@@ -119,7 +122,8 @@ function LearningPage({
   });
 
   const [failedVideoKey, setFailedVideoKey] = useState(null);
-  const [isSavingCompletion, setIsSavingCompletion] = useState(false);
+  const lastProgressSentRef = useRef(0);
+  const trackingRequestRef = useRef(false);
   const [serverProgressState, setServerProgressState] = useState({ id: null, data: null });
   const [isDownloadingCertificate, setIsDownloadingCertificate] = useState(false);
 
@@ -239,6 +243,11 @@ function LearningPage({
 
   const activeLessonId = getLessonKey(activeLessonFromList);
 
+  useEffect(() => {
+    lastProgressSentRef.current = 0;
+    trackingRequestRef.current = false;
+  }, [activeId, activeLessonId]);
+
   // Fetch single lesson detail via getLessonById when running against backend.
   useEffect(() => {
     if (!activeLessonId || usingFallbackCourses) {
@@ -345,9 +354,67 @@ function LearningPage({
   const certificateAvailable =
     enrolled && serverProgress?.success === true && serverProgress.isCompleted === true;
 
+  const serverLessonCompleted = Boolean(
+    serverProgress?.success &&
+    serverProgress.lessons?.some(
+      (lesson) =>
+        String(lesson._id) === String(activeLessonId) && lesson.completed
+    )
+  );
+
   const currentLessonCompleted =
-    Boolean(activeId && activeLessonId) &&
-    isLessonCompleted(activeId, activeLessonId);
+    serverLessonCompleted ||
+    (Boolean(activeId && activeLessonId) &&
+      isLessonCompleted(activeId, activeLessonId));
+
+  async function handleVideoTimeUpdate(event) {
+    const video = event.currentTarget;
+
+    if (
+      !enrolled ||
+      !activeId ||
+      !activeLessonId ||
+      !Number.isFinite(video.duration) ||
+      video.duration <= 0
+    ) {
+      return;
+    }
+
+    const watchedSeconds = Math.floor(video.currentTime);
+    const durationSeconds = Math.floor(video.duration);
+
+    if (
+      watchedSeconds - lastProgressSentRef.current < 5 &&
+      watchedSeconds < durationSeconds * 0.98
+    ) {
+      return;
+    }
+
+    if (trackingRequestRef.current) return;
+
+    trackingRequestRef.current = true;
+    lastProgressSentRef.current = watchedSeconds;
+
+    try {
+      await trackLessonProgress(
+        activeId,
+        activeLessonId,
+        watchedSeconds,
+        durationSeconds
+      );
+
+      const updatedProgress = await fetchCourseProgress(activeId);
+      setServerProgressState({ id: activeId, data: updatedProgress });
+    } catch (error) {
+      console.error("Video progress tracking failed:", error);
+      lastProgressSentRef.current = Math.max(
+        0,
+        lastProgressSentRef.current - 5
+      );
+    } finally {
+      trackingRequestRef.current = false;
+    }
+  }
 
   function selectLesson(lesson) {
     const id = getLessonKey(lesson);
@@ -376,41 +443,6 @@ function LearningPage({
     }
   }
 
-  async function handleToggleComplete() {
-    if (!activeId || !activeLessonId || isSavingCompletion || currentLessonCompleted) {
-      return;
-    }
-
-    if (!enrolled) {
-      onNotify?.("Enroll in this course before marking lessons complete.", "info");
-      return;
-    }
-
-    setIsSavingCompletion(true);
-
-    try {
-      // Save completion to the backend first. Update the local UI only on success.
-      await completeLesson(activeId, activeLessonId);
-      markLessonComplete(activeId, activeLessonId, activeLesson?.title);
-      try {
-        const updatedProgress = await fetchCourseProgress(activeId);
-        setServerProgressState({ id: activeId, data: updatedProgress });
-      } catch {
-        // The lesson completion was saved; local progress remains available as a fallback.
-      }
-      onNotify?.(
-        `Marked "${activeLesson?.title || "Lesson"}" as complete!`,
-        "success"
-      );
-    } catch (error) {
-      onNotify?.(
-        error?.message || "Unable to save lesson completion. Please try again.",
-        "error"
-      );
-    } finally {
-      setIsSavingCompletion(false);
-    }
-  }
   async function handleEnroll() {
   if (!activeCourse || !activeId) return;
 
@@ -621,6 +653,9 @@ function LearningPage({
                       src={validVideoUrl}
                       controls
                       preload="metadata"
+                      onTimeUpdate={handleVideoTimeUpdate}
+                      onPause={handleVideoTimeUpdate}
+                      onEnded={handleVideoTimeUpdate}
                       onError={() => setFailedVideoKey(activeLessonId)}
                     >
                       Your browser does not support embedded video playback.
@@ -685,20 +720,13 @@ function LearningPage({
                   ← Previous Lesson
                 </button>
 
-                <button
-                  type="button"
-                  className={`lh-btn ${
-                    currentLessonCompleted ? "lh-btn--soft" : "lh-btn--primary"
-                  }`}
-                  onClick={handleToggleComplete}
-                  disabled={currentLessonCompleted || isSavingCompletion || !enrolled}
-                >
-                  {isSavingCompletion
-                    ? "Saving..."
-                    : currentLessonCompleted
-                      ? "Completed ✓"
-                      : "Mark as Complete"}
-                </button>
+                <span className="lh-lesson-completion-status" aria-live="polite">
+                  {currentLessonCompleted
+                    ? "Completed ✓"
+                    : enrolled
+                      ? "Progress saves automatically as you watch"
+                      : "Enroll to save your progress"}
+                </span>
 
                 <button
                   type="button"

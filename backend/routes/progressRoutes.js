@@ -1,3 +1,4 @@
+
 const express = require("express");
 const router = express.Router();
 
@@ -7,10 +8,32 @@ const allowRoles = require("../middleware/roleMiddleware");
 
 router.use(authMiddleware);
 
-router.post("/complete", allowRoles("student"), progressController.completeLesson);
+// Track automatic video playback progress.
+router.post(
+  "/track",
+  allowRoles("student"),
+  progressController.trackLessonProgress
+);
 
-router.get("/certificate/:courseId", allowRoles("student"), progressController.getCertificate);
+// Complete a lesson.
+router.post(
+  "/complete",
+  allowRoles("student"),
+  progressController.completeLesson
+);
 
-router.get("/:courseId", allowRoles("student"), progressController.getCourseProgress);
+// Download course completion certificate.
+router.get(
+  "/certificate/:courseId",
+  allowRoles("student"),
+  progressController.getCertificate
+);
+
+// Get course progress.
+router.get(
+  "/:courseId",
+  allowRoles("student"),
+  progressController.getCourseProgress
+);
 
 module.exports = router;

@@ -29,7 +29,8 @@ async function getCompletedLessonIds(studentId, courseId, lessons) {
   const progressRecords = await LessonProgress.find({
     studentId,
     courseId,
-    lessonId: { $in: lessons.map((lesson) => lesson._id) }
+    lessonId: { $in: lessons.map((lesson) => lesson._id) },
+    completedAt: { $ne: null }
   }).distinct("lessonId");
 
   const completedIds = new Set([
@@ -42,16 +43,94 @@ async function getCompletedLessonIds(studentId, courseId, lessons) {
   );
 }
 
-// 1. Mark lesson completed.
-exports.completeLesson = async (req, res) => {
+async function updateEnrollmentProgress(studentId, courseId, lessons) {
+  const enrollment = await Enrollment.findOne({
+    student: studentId,
+    course: courseId,
+    status: { $in: ["active", "completed"] }
+  });
+
+  if (!enrollment) return null;
+
+  const completedIds = await getCompletedLessonIds(
+    studentId,
+    courseId,
+    lessons
+  );
+
+  const records = await LessonProgress.find({
+    studentId,
+    courseId,
+    lessonId: { $in: lessons.map((lesson) => lesson._id) }
+  });
+
+  const recordMap = new Map(
+    records.map((record) => [record.lessonId.toString(), record])
+  );
+
+  let totalSeconds = 0;
+  let watchedSeconds = 0;
+
+  for (const lesson of lessons) {
+    const record = recordMap.get(lesson._id.toString());
+
+    const duration = record?.durationSeconds > 0
+      ? record.durationSeconds
+      : Number(lesson.duration || 0) * 60;
+
+    if (duration > 0) {
+      totalSeconds += duration;
+      watchedSeconds += Math.min(
+        record?.watchedSeconds || 0,
+        duration
+      );
+    } else if (completedIds.has(lesson._id.toString())) {
+      // Preserve completion for older lessons without duration data.
+      totalSeconds += 1;
+      watchedSeconds += 1;
+    }
+  }
+
+  const percentage = totalSeconds > 0
+    ? Math.min(100, Math.round((watchedSeconds / totalSeconds) * 100))
+    : 0;
+
+  enrollment.progress = percentage;
+  enrollment.completedLessons = [...completedIds];
+
+  enrollment.status =
+    lessons.length > 0 && completedIds.size === lessons.length
+      ? "completed"
+      : "active";
+
+  await enrollment.save();
+
+  return enrollment;
+}
+
+// 1. Automatically save video playback progress.
+exports.trackLessonProgress = async (req, res) => {
   try {
-    const { courseId, lessonId } = req.body;
+    const {
+      courseId,
+      lessonId,
+      watchedSeconds,
+      durationSeconds
+    } = req.body;
+
     const studentId = req.user._id;
 
-    if (!validObjectId(courseId) || !validObjectId(lessonId)) {
+    if (
+      !validObjectId(courseId) ||
+      !validObjectId(lessonId) ||
+      !Number.isFinite(watchedSeconds) ||
+      !Number.isFinite(durationSeconds) ||
+      watchedSeconds < 0 ||
+      durationSeconds <= 0
+    ) {
       return res.status(400).json({
         success: false,
-        message: "Valid courseId and lessonId are required."
+        message: "Invalid video progress data."
       });
     }
 
@@ -80,40 +159,104 @@ exports.completeLesson = async (req, res) => {
       });
     }
 
-    await LessonProgress.findOneAndUpdate(
+    const safeDuration = durationSeconds;
+    const safeWatched = Math.min(watchedSeconds, safeDuration);
+
+    const progress = await LessonProgress.findOneAndUpdate(
       { studentId, courseId, lessonId },
-      { $setOnInsert: { completedAt: new Date() } },
+      {
+        $max: { watchedSeconds: safeWatched },
+        $set: { durationSeconds: safeDuration }
+      },
       { upsert: true, new: true, runValidators: true }
     );
 
+    const completed =
+      progress.watchedSeconds >= progress.durationSeconds * 0.98;
+
+    if (completed && !progress.completedAt) {
+      progress.completedAt = new Date();
+      await progress.save();
+    }
+
     const lessons = await findCourseLessons(courseId);
 
-    const completedIds = await getCompletedLessonIds(
+    const updatedEnrollment = await updateEnrollmentProgress(
       studentId,
       courseId,
       lessons
     );
 
-    enrollment.completedLessons = [...completedIds];
+    return res.status(200).json({
+      success: true,
+      watchedSeconds: progress.watchedSeconds,
+      durationSeconds: progress.durationSeconds,
+      lessonPercentage: Math.min(
+        100,
+        Math.round(
+          (progress.watchedSeconds / progress.durationSeconds) * 100
+        )
+      ),
+      coursePercentage: updatedEnrollment?.progress || 0,
+      completed
+    });
+  } catch (error) {
+    console.error("TRACK LESSON PROGRESS ERROR:", error);
 
-    enrollment.progress = lessons.length
-      ? Math.round((completedIds.size / lessons.length) * 100)
-      : 0;
+    return res.status(500).json({
+      success: false,
+      message: "Could not save video progress."
+    });
+  }
+};
 
-    enrollment.status =
-      lessons.length > 0 && enrollment.progress === 100
-        ? "completed"
-        : "active";
+// 2. Complete a lesson only after sufficient video playback.
+exports.completeLesson = async (req, res) => {
+  try {
+    const { courseId, lessonId } = req.body;
+    const studentId = req.user._id;
 
-    await enrollment.save();
+    if (!validObjectId(courseId) || !validObjectId(lessonId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid courseId and lessonId are required."
+      });
+    }
+
+    const progress = await LessonProgress.findOne({
+      studentId,
+      courseId,
+      lessonId
+    });
+
+    if (
+      !progress ||
+      !progress.durationSeconds ||
+      progress.watchedSeconds < progress.durationSeconds * 0.98
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Watch at least 98% of the video before completing this lesson."
+      });
+    }
+
+    if (!progress.completedAt) {
+      progress.completedAt = new Date();
+      await progress.save();
+    }
+
+    const lessons = await findCourseLessons(courseId);
+
+    const enrollment = await updateEnrollmentProgress(
+      studentId,
+      courseId,
+      lessons
+    );
 
     return res.status(200).json({
       success: true,
       message: "Lesson completed successfully.",
-      progress: enrollment.progress,
-      completedLessons: completedIds.size,
-      totalLessons: lessons.length,
-      status: enrollment.status
+      progress: enrollment?.progress || 0
     });
   } catch (error) {
     console.error("COMPLETE LESSON ERROR:", error);
@@ -125,7 +268,7 @@ exports.completeLesson = async (req, res) => {
   }
 };
 
-// 2. Get course progress.
+// 3. Get course progress.
 exports.getCourseProgress = async (req, res) => {
   try {
     const { courseId } = req.params;
@@ -168,12 +311,59 @@ exports.getCourseProgress = async (req, res) => {
       lessons
     );
 
+    const records = await LessonProgress.find({
+      studentId,
+      courseId,
+      lessonId: { $in: lessons.map((lesson) => lesson._id) }
+    });
+
+    const recordMap = new Map(
+      records.map((record) => [record.lessonId.toString(), record])
+    );
+
+    let totalSeconds = 0;
+    let watchedSeconds = 0;
+
+    const lessonDetails = lessons.map((lesson) => {
+      const record = recordMap.get(lesson._id.toString());
+
+      const durationSeconds = record?.durationSeconds > 0
+        ? record.durationSeconds
+        : Number(lesson.duration || 0) * 60;
+
+      const watched = Math.min(
+        record?.watchedSeconds || 0,
+        durationSeconds
+      );
+
+      if (durationSeconds > 0) {
+        totalSeconds += durationSeconds;
+        watchedSeconds += watched;
+      } else if (completedIds.has(lesson._id.toString())) {
+        totalSeconds += 1;
+        watchedSeconds += 1;
+      }
+
+      return {
+        _id: lesson._id,
+        title: lesson.title,
+        order: lesson.order,
+        duration: lesson.duration,
+        watchedSeconds: watched,
+        durationSeconds,
+        lessonPercentage: durationSeconds > 0
+          ? Math.round((watched / durationSeconds) * 100)
+          : completedIds.has(lesson._id.toString()) ? 100 : 0,
+        completed: completedIds.has(lesson._id.toString())
+      };
+    });
+
+    const percentage = totalSeconds > 0
+      ? Math.min(100, Math.round((watchedSeconds / totalSeconds) * 100))
+      : 0;
+
     const totalLessons = lessons.length;
     const completedLessons = completedIds.size;
-
-    const percentage = totalLessons
-      ? Math.round((completedLessons / totalLessons) * 100)
-      : 0;
 
     return res.status(200).json({
       success: true,
@@ -182,14 +372,10 @@ exports.getCourseProgress = async (req, res) => {
       completedLessons,
       remainingLessons: totalLessons - completedLessons,
       percentage,
-      isCompleted: totalLessons > 0 && percentage === 100,
-      lessons: lessons.map((lesson) => ({
-        _id: lesson._id,
-        title: lesson.title,
-        order: lesson.order,
-        duration: lesson.duration,
-        completed: completedIds.has(lesson._id.toString())
-      }))
+      watchedSeconds,
+      durationSeconds: totalSeconds,
+      isCompleted: totalLessons > 0 && completedLessons === totalLessons,
+      lessons: lessonDetails
     });
   } catch (error) {
     console.error("COURSE PROGRESS ERROR:", error);
@@ -201,7 +387,7 @@ exports.getCourseProgress = async (req, res) => {
   }
 };
 
-// 3. Generate certificate.
+// 4. Generate certificate.
 exports.getCertificate = async (req, res) => {
   try {
     const { courseId } = req.params;
